@@ -24,11 +24,15 @@ export function beobachte(seite, wo) {
   return fehler;
 }
 
-/** Wartet, bis die Seite gerendert ist (Überschrift da, kein „Lädt …“). Liefert ms seit `start`. */
+/**
+ * Wartet, bis die Seite gerendert ist (Überschrift da, kein „Lädt …“). Liefert ms seit `start`.
+ * „Was ist neu?“ zählt nicht mit: der CHANGELOG darf „Lädt …“ als Wort enthalten (Hilfe-Seite hing sonst 10 s).
+ */
 export async function warteFertig(seite, start) {
   await seite.waitForFunction(() => {
     const m = document.querySelector(".lp-inhalt, main");
-    return m && m.querySelector("h1, h2") && !/Lädt …/.test(m.innerText);
+    const neu = m?.querySelector("[data-testid=was-ist-neu]")?.innerText || "";
+    return m && m.querySelector("h1, h2") && !/Lädt …/.test(m.innerText.replace(neu, ""));
   }, null, { timeout: 10000 }).catch(() => {});
   return Date.now() - start;
 }

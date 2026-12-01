@@ -129,6 +129,13 @@ test("FA-47 Admin setzt Passwort zurück: Startpasswort einmal, Sitzungen beende
   const v = (await admin("GET", "/api/v1/verwaltung/benutzer")).json.find((b) => b.id === id).version;
   assert.equal((await admin("PUT", `/api/v1/verwaltung/benutzer/${id}`, { version: v, passwort: "Vom-Admin-gesetzt-9" })).status, 200);
   assert.equal((await s.api("POST", "/api/v1/anmelden", { benutzername: "neu-otto", passwort: "Vom-Admin-gesetzt-9" })).json.passwortWechseln, true);
+  // D-134: Admin setzt ein dauerhaftes Passwort (kein Wechsel beim nächsten Login)
+  const v2 = (await admin("GET", "/api/v1/verwaltung/benutzer")).json.find((b) => b.id === id).version;
+  assert.equal((await admin("PUT", `/api/v1/verwaltung/benutzer/${id}`, { version: v2, passwort: "Dauerhaft-gesetzt-8", passwort_wechsel: false })).status, 200);
+  const dauer = await s.api("POST", "/api/v1/anmelden", { benutzername: "neu-otto", passwort: "Dauerhaft-gesetzt-8" });
+  assert.equal(dauer.status, 200, dauer.text);
+  assert.equal(dauer.json.passwortWechseln, false);
+  assert.equal((await s.api("GET", "/api/v1/geraete", undefined, { Authorization: `Bearer ${dauer.json.token}` })).status, 200);
   const ich = (await admin("GET", "/api/v1/ich")).json.nutzer;
   assert.equal((await admin("POST", `/api/v1/verwaltung/benutzer/${ich.id}/passwort-zuruecksetzen`, {})).status, 400);
   // Nur Admins

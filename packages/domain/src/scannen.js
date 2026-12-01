@@ -140,3 +140,34 @@ export function pruefeSeriell(w) {
   const b = Number(x.baudrate);
   return { aktiv: x.aktiv === true, baudrate: SERIELL_BAUDRATEN.includes(b) ? b : 9600 };
 }
+
+/**
+ * Handy-Scanner (HANDY-01): die vier Modi der Handy-Seite /scanner und welcher Scan-Modus (Spec 5.5) dahinter steckt.
+ * `projekt`: "waehlen" = Projekt aus Liste oder per Projektcode, "nein" = ohne Projekt, "schnell" = Tages-Projekt automatisch.
+ */
+export const HANDY_MODI = Object.freeze({
+  produktion: { titel: "Produktion", text: "Material einem Projekt zuordnen", scanModus: "hinzufuegen", projekt: "waehlen", icon: "Briefcase" },
+  ausgang: { titel: "Ausgang", text: "Material für ein Projekt packen und rausgeben", scanModus: "packen", projekt: "waehlen", icon: "Truck" },
+  eingang: { titel: "Eingang", text: "Material kommt zurück ins Lager", scanModus: "rueckgabe", projekt: "nein", icon: "Inbox" },
+  schnell: { titel: "Schnell-Ausgang", text: "Ohne Planung sofort raus", scanModus: "packen", projekt: "schnell", icon: "Send" },
+});
+
+/** HANDY-04: interner Kunde, an dem die Schnell-Ausgänge hängen. */
+export const SCHNELL_KUNDE = Object.freeze({ name: "Lager intern", firma: "Eigenbedarf (Schnell-Ausgang)" });
+
+/**
+ * HANDY-04: Sammel-Projekt für Schnell-Ausgänge, je Person eines. Es bleibt offen (auch über mehrere Tage),
+ * bis jemand es abschließt; danach beginnt ein neues. `datum` (TT.MM.JJJJ) = Starttag.
+ */
+export function schnellAusgangPraefix(person) {
+  const p = String(person || "").replace(/\s+/g, " ").trim() || "Unbekannt";
+  return `Schnell-Ausgang ${p.slice(0, 60)}`;
+}
+export const schnellAusgangName = (person, datum) => `${schnellAusgangPraefix(person)} ab ${datum}`;
+
+/** HANDY-02: Rückmeldung am Handy. Vibrationsmuster je Level (ok kurz, Warnung doppelt, Fehler lang). */
+export function handyRueckmeldung(level) {
+  if (level === "error") return { vibration: [300, 100, 300], ton: "fehler" };
+  if (level === "warn" || level === "warning") return { vibration: [80, 60, 80], ton: "warnung" };
+  return { vibration: [60], ton: "ok" };
+}

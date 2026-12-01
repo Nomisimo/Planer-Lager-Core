@@ -37,6 +37,8 @@ function portalHtml(nutzer, testsystem = false, vorhanden = () => true) {
   const kachel = (href, titel, text, testid) => `<a class="k" href="${href}" data-testid="${testid}"><strong>${esc(titel)}</strong><span>${esc(text)}</span></a>`;
   const apps = (nutzer ? appsFuer(nutzer) : WEB_APPS).filter((a) => !a.vereint || vorhanden(a.id));
   const kacheln = apps.map((a) => kachel(`/${a.id}/`, a.titel, a.text, `kachel-${a.id}`));
+  // HANDY-05/07: Handy-Scanner für alle, die freigeschaltet sind und scannen dürfen (oder noch nicht angemeldet sind)
+  if (!nutzer || nutzer.admin || (nutzer.handyScanner && darf(nutzer.rechte, "packen", "w"))) kacheln.push(kachel("/scanner", "Handy-Scanner", "Mit der Handy-Kamera scannen: Produktion, Ausgang, Eingang, Schnell-Ausgang", "kachel-scanner"));
   if (!nutzer || nutzer.admin) kacheln.push(kachel("/station", "Arbeitsplatz", "Lager-Arbeitsplatz oder Anzeige-Bildschirm einrichten", "kachel-station"));
   const kopf = nutzer ? `Angemeldet als ${esc(nutzer.name || nutzer.benutzername)} (${esc(nutzer.rolle)}).` : "Wähle eine App. Du meldest dich dort einmal an, danach gilt die Anmeldung für beide Apps.";
   const leer = nutzer && !kacheln.length ? `<p class="h">Deine Rolle hat keinen Zugriff auf eine der Apps. Bitte einen Administrator, dir Rechte zu geben.</p>` : "";
@@ -70,6 +72,15 @@ export function statischModul(router, { config }) {
   // Browser fragen von selbst nach /favicon.ico; ohne Antwort stünde ein 404 in der Konsole (REMOTE-03).
   router.get("/favicon.ico", { oeffentlich: true }, (ctx) => { ctx.res.writeHead(204, { "Cache-Control": "public, max-age=86400" }); ctx.res.end(); });
   router.get("/station", { oeffentlich: true }, seite);
+  // HANDY-01: Handy-Scanner, eigene Seite aus demselben Build (Anmeldung mit dem normalen Konto)
+  const scannerSeite = (ctx) => {
+    const p = path.join(dist, "scanner.html");
+    if (!fs.existsSync(p)) throw new HttpFehler(503, "Der Handy-Scanner ist noch nicht gebaut. Der Admin muss den Server neu bauen.");
+    html(ctx, fs.readFileSync(p));
+  };
+  router.get("/scanner", { oeffentlich: true }, scannerSeite);
+  router.get("/scanner/", { oeffentlich: true }, scannerSeite);
+  router.get("/scanner/manifest.webmanifest", { oeffentlich: true }, (ctx) => datei(ctx, path.join(dist, "scanner.webmanifest"), "no-cache"));
   router.get("/anzeige", { oeffentlich: true }, seite);
   router.get("/login", { oeffentlich: true }, seite);
   // R-11 (D-18): /admin… leitet auf die Anmeldeseite.

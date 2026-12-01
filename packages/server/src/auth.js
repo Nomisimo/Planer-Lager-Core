@@ -70,11 +70,12 @@ async function sitzungAus(ctx, t) {
 }
 
 const NUTZER_SQL = `SELECT s.token_hash, s.art, s.csrf, s.letzte_aktivitaet, b.id, b.benutzername, b.name, b.aktiv, b.totp_aktiv,
-  b.design, b.tour, b.passwort_wechsel, r.name AS rolle, r.rechte FROM sitzung s JOIN benutzer b ON b.id = s.benutzer_id JOIN rolle r ON r.id = b.rolle_id
+  b.design, b.tour, b.passwort_wechsel, b.handy_scanner, r.name AS rolle, r.rechte FROM sitzung s JOIN benutzer b ON b.id = s.benutzer_id JOIN rolle r ON r.id = b.rolle_id
   WHERE s.token_hash = $1`;
 
 const nutzerAus = (z) => ({ id: z.id, benutzername: z.benutzername, name: z.name, rolle: z.rolle, rechte: z.rechte,
-  admin: istAdminRechte(z.rechte), totpAktiv: z.totp_aktiv, design: z.design, tour: z.tour || {}, sitzungArt: z.art, passwortWechsel: !!z.passwort_wechsel });
+  admin: istAdminRechte(z.rechte), totpAktiv: z.totp_aktiv, design: z.design, tour: z.tour || {}, sitzungArt: z.art, passwortWechsel: !!z.passwort_wechsel,
+  handyScanner: istAdminRechte(z.rechte) || !!z.handy_scanner });
 
 /** Lädt die Sitzung zum Token (oder null, wenn ungültig/abgelaufen). Abgelaufene werden gelöscht. */
 export async function ladeSitzung(pool, token) {

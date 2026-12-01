@@ -18,6 +18,7 @@ import { etikettenModul } from "./etiketten.js";
 import { projekteModul } from "./projekte.js";
 import { angeboteModul } from "./angebote.js";
 import { scanModul } from "./scannen.js";
+import { handyScannerModul } from "./handyscanner.js";
 import { scannerModul, starteTcpGateway } from "./scanner.js";
 import { zonenModul } from "./zonen.js";
 import { stationModul } from "./station.js";
@@ -31,7 +32,7 @@ import { durchgaengeModul } from "./durchgaenge.js";
 import { ressourcenModul } from "./ressourcen.js";
 import { testModul, pruefeTestKonfig } from "./testmodus.js";
 
-export const MODULE = [authModul, verwaltungModul, stammdatenModul, etikettenModul, kundenModul, projekteModul, angeboteModul, scanModul, scannerModul, zonenModul, stationModul, zeitModul, uebersichtModul, systemModul, plansymboleModul, inventurModul, durchgaengeModul, ressourcenModul, aenderungenModul, lagerorteModul, schaedenModul, kontakteModul, benachrichtigungenModul, vorlagenModul, testModul, statischModul];
+export const MODULE = [authModul, verwaltungModul, stammdatenModul, etikettenModul, kundenModul, projekteModul, angeboteModul, scanModul, handyScannerModul, scannerModul, zonenModul, stationModul, zeitModul, uebersichtModul, systemModul, plansymboleModul, inventurModul, durchgaengeModul, ressourcenModul, aenderungenModul, lagerorteModul, schaedenModul, kontakteModul, benachrichtigungenModul, vorlagenModul, testModul, statischModul];
 
 /**
  * @param {{pool: import("pg").Pool, config?: object, migrieren?: boolean}} opt

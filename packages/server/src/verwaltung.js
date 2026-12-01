@@ -88,10 +88,10 @@ export function verwaltungModul(router) {
 
   // Benutzer (FA-47 Grundteil; R-07, R-09)
   router.get("/api/v1/verwaltung/benutzer", V, async (ctx) =>
-    (await ctx.pool.query(`SELECT b.id, b.version, b.benutzername, b.name, b.email, b.aktiv, b.totp_aktiv, b.letzter_login, b.passwort_wechsel, b.rolle_id, r.name AS rolle
+    (await ctx.pool.query(`SELECT b.id, b.version, b.benutzername, b.name, b.email, b.aktiv, b.totp_aktiv, b.letzter_login, b.passwort_wechsel, b.handy_scanner, b.rolle_id, r.name AS rolle
       FROM benutzer b JOIN rolle r ON r.id = b.rolle_id ORDER BY lower(b.benutzername)`)).rows);
   router.post("/api/v1/verwaltung/benutzer", V, async (ctx) => {
-    const { benutzername = "", name = "", email = "", passwort = "", rolle_id } = ctx.body || {};
+    const { benutzername = "", name = "", email = "", passwort = "", rolle_id, handy_scanner = false } = ctx.body || {};
     const felder = {};
     if (!/^[\w.@+-]{2,60}$/.test(benutzername)) felder.benutzername = "Benutzername: 2–60 Zeichen, nur Buchstaben, Ziffern und . @ + - _";
     const pf = pruefePasswort(passwort, benutzername);
@@ -100,8 +100,8 @@ export function verwaltungModul(router) {
     if (Object.keys(felder).length) throw fehler(400, "Bitte prüfe die markierten Felder.", { felder });
     try {
       // D-133: Das vom Admin vergebene Passwort ist ein Startpasswort – beim ersten Login muss der Benutzer ein eigenes setzen.
-      const { rows } = await ctx.pool.query(`INSERT INTO benutzer (benutzername, name, email, passwort_hash, rolle_id, passwort_wechsel)
-        VALUES ($1, $2, $3, $4, $5, true) RETURNING id`, [benutzername, name || benutzername, email, await hashePasswort(passwort), rolle_id]);
+      const { rows } = await ctx.pool.query(`INSERT INTO benutzer (benutzername, name, email, passwort_hash, rolle_id, passwort_wechsel, handy_scanner)
+        VALUES ($1, $2, $3, $4, $5, true, $6) RETURNING id`, [benutzername, name || benutzername, email, await hashePasswort(passwort), rolle_id, !!handy_scanner]);
       await protokolliere(ctx.pool, "aktion", { benutzer: ctx.nutzer.benutzername, ip: clientIp(ctx), text: `Benutzer angelegt: ${benutzername}` });
       return { id: rows[0].id };
     } catch (e) {
@@ -116,7 +116,7 @@ export function verwaltungModul(router) {
     const { rows } = await c.query("SELECT * FROM benutzer WHERE id = $1 FOR UPDATE", [id]);
     const b = rows[0];
     if (!b) throw fehler(404, "Diesen Benutzer gibt es nicht mehr. Lade die Liste neu.");
-    const neu = { name: b.name, email: b.email, aktiv: b.aktiv, rolle_id: b.rolle_id, ...pick(ctx.body, ["name", "email", "aktiv", "rolle_id"]) };
+    const neu = { name: b.name, email: b.email, aktiv: b.aktiv, rolle_id: b.rolle_id, handy_scanner: b.handy_scanner, ...pick(ctx.body, ["name", "email", "aktiv", "rolle_id", "handy_scanner"]) };
     const zielRolle = (await c.query("SELECT rechte FROM rolle WHERE id = $1", [neu.rolle_id])).rows[0];
     if (!zielRolle) throw fehler(400, "Diese Rolle gibt es nicht. Wähle eine Rolle aus der Liste.", { felder: { rolle_id: "unbekannt" } });
     await adminBleibt(c, { id, aktiv: !!neu.aktiv, admin: istAdminRechte(zielRolle.rechte) });
@@ -128,8 +128,8 @@ export function verwaltungModul(router) {
     }
     // D-133: Setzt ein Admin das Passwort eines anderen, muss der Benutzer es beim nächsten Login ändern.
     const wechsel = hash !== b.passwort_hash ? id !== ctx.nutzer.id : b.passwort_wechsel;
-    await c.query("UPDATE benutzer SET name = $1, email = $2, aktiv = $3, rolle_id = $4, passwort_hash = $5, passwort_wechsel = $6 WHERE id = $7",
-      [neu.name, neu.email, !!neu.aktiv, neu.rolle_id, hash, wechsel, id]);
+    await c.query("UPDATE benutzer SET name = $1, email = $2, aktiv = $3, rolle_id = $4, passwort_hash = $5, passwort_wechsel = $6, handy_scanner = $7 WHERE id = $8",
+      [neu.name, neu.email, !!neu.aktiv, neu.rolle_id, hash, wechsel, !!neu.handy_scanner, id]);
     if (hash !== b.passwort_hash) await c.query("DELETE FROM anmelde_versuch WHERE lower(benutzername) = lower($1)", [b.benutzername]);
     if (!neu.aktiv || hash !== b.passwort_hash) await c.query("DELETE FROM sitzung WHERE benutzer_id = $1", [id]);
     await protokolliere(c, "aktion", { benutzer: ctx.nutzer.benutzername, ip: clientIp(ctx), text: `Benutzer geändert: ${b.benutzername}` });

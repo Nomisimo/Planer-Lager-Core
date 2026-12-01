@@ -16,6 +16,7 @@ import { planungsKontext, HERZSCHLAG_S, dauerText } from "@lager/domain/planung.
 import { darf as darfRecht } from "@lager/domain/rechte.js";
 import { neuereVersion, wasIstNeu } from "./version.js";
 import { Tour } from "./tour/Tour.jsx";
+import { HandyScannerKnopf } from "./handy-scanner.jsx";
 import { tourenFuer, schritteFuer } from "./tour/touren.js";
 
 /** Handscanner-Einstellungen dieses Geräts (ARCHITEKTUR §5), localStorage. */
@@ -427,6 +428,7 @@ export function AppHuelle({ app, seiten, onCode }) {
             {zeit.timer && <TimerAnzeige zeit={zeit} navigiere={(p) => (app !== "m" ? navigiere(p) : oeffneAndereApp(p))} />}
             <OnlineStatus live={live} />
             <Glocke />
+            <HandyScannerKnopf />
             <button className="lp-btn lp-btn-geist lp-btn-klein" title="Darstellung" aria-label="Darstellung" onClick={() => setDarstellung(true)}><Icon name="Palette" size={14} /></button>
             <span className="lp-meta lp-nutzer" data-testid="benutzer" data-tour="benutzer" title={`${nutzer.name || nutzer.benutzername} · ${nutzer.rolle}`}>{nutzer.name || nutzer.benutzername} · {nutzer.rolle}</span>
             <button className="lp-btn lp-btn-geist lp-btn-klein" onClick={abmelden} title="Abmelden" aria-label="Abmelden"><Icon name="LogOut" size={14} /></button>

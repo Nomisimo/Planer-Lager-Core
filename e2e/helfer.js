@@ -119,6 +119,13 @@ export function webAppsDir() {
     }
     fs.symlinkSync(ziel, path.join(dir, name));
   }
+  // WEB-16: beide Apps als eine Browser-App (/planer/), aus denselben App-Quellen
+  const vereint = path.join(CORE, "web", "planer");
+  if (!webGebaut.has("planer") && (!process.env.E2E_OHNE_BUILD || !fs.existsSync(vereint))) {
+    execSync(`node scripts/planer-build.cjs --material "${APP_DIRS.materialplaner}" --production "${APP_DIRS.productionplaner}" --out "${vereint}"`, { cwd: CORE, stdio: "pipe" });
+    webGebaut.add("planer");
+  }
+  fs.symlinkSync(vereint, path.join(dir, "planer"));
   return dir;
 }
 

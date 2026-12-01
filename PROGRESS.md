@@ -140,6 +140,7 @@ Hinter `[x]` kurz notieren: Datum, Repo(s), Testdatei(en). Max. 1 Zeile.
 - [x] C: Docker-Stufe baut beide Web-Apps, Image-Build in der Core-CI, BETRIEB.md
 - [x] E2E: Chromium ohne Electron-Brücke als Browser (D-114): WEB-01–10, WEB-03 Browser → Desktop live, WEB-05 keine CSP-Fehler; INT-07 (INT-01–06 Browser + Desktop)
 - [x] Erste Erkundungsrunde `nutzer-tester` (max. 3 Personas), Funde als BUG-n
+- [x] C: Beide Apps optional als eine Browser-App `/planer/` (WEB-16): `AppHuelle app="beide"`, `scripts/planer-build.cjs`, Docker-Stufe, Portal-Kachel, E2E `e2e/vereint.test.js`
 - [x] Phasenende: Suiten, CI grün, Abnahme, Beta-Release
 
 ## Phase 17 N – Nutzertests + gleichzeitiges Arbeiten (ZUSATZ.md, ARCHITEKTUR §12)

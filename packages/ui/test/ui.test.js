@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { THEMEN, DICHTEN, themaVariablen, kontrastPaare, kontrast, badgeSchrift } from "../src/themen.js";
-import { menueFuer, aktiverEintrag, MENUE } from "../src/menue.js";
+import { menueFuer, aktiverEintrag, MENUE, appFuerPfad, vereineSeiten, zielInAndererApp } from "../src/menue.js";
+import { tourenFuer } from "../src/tour/touren.js";
 import { RUECKMELDUNG, pruefeFehlertext, fehlerText } from "../src/texte.js";
 import { einmalig, pruefePflicht, BRAUCHT_BESTAETIGUNG, fassungsUnterschiede, uebernimmFassung, berlinLokal } from "../src/formular.js";
 import { EINGEBAUTE_ROLLEN, normalisiereRechte } from "@lager/domain";
@@ -118,4 +119,24 @@ test("GLEICH-01 Vergleich „Deine Werte | Aktuelle Werte“ und „Neue Fassung
   const neu = uebernimmFassung(werte, aktuell);
   assert.deepEqual(neu, { ...werte, name: "Stadtfest Süd", kunde_id: "3", abholung: "2027-05-03T08:00", menge: 4, aktiv: false, version: 3 });
   assert.equal("geaendert_von" in neu, false, "nur Felder des Formulars");
+});
+
+test("WEB-16 vereinte Browser-App: kein Menüeintrag fremd, Seiten beider Apps, zuständige App je Pfad", () => {
+  const admin = menueFuer(rechte("Administrator"), "beide").flatMap((g) => g.eintraege);
+  assert.ok(admin.some((e) => e.titel === "Kunden") && admin.some((e) => e.titel === "Material"));
+  assert.ok(admin.every((e) => !e.fremd), "nichts öffnet eine andere App");
+  assert.equal(menueFuer(rechte("Administrator"), "m").flatMap((g) => g.eintraege).find((e) => e.titel === "Kunden").fremd, true, "Einzel-App unverändert");
+  const start = { muster: "/", Komponente: "vereint" };
+  const s = vereineSeiten([start], [{ muster: "/", Komponente: "p" }, { muster: "/projekte/:id", Komponente: "p" }], [{ muster: "/", Komponente: "m" }, { muster: "/projekte/:id/packen", Komponente: "m" }, { muster: "/suche", Komponente: "m" }]);
+  assert.deepEqual(s.map((x) => `${x.muster}=${x.Komponente}`), ["/=vereint", "/projekte/:id=p", "/projekte/:id/packen=m", "/suche=m"]);
+  assert.equal(appFuerPfad("/geraete/5"), "m");
+  assert.equal(appFuerPfad("/projekte/7/packen"), "m");
+  assert.equal(appFuerPfad("/projekte/7?tab=jobs"), "p");
+  assert.equal(appFuerPfad("/suche"), "p");
+  assert.equal(appFuerPfad("/suche", "m"), "m");
+  assert.equal(zielInAndererApp("/geraete/5", "p"), "/");
+  const ids = tourenFuer("beide").map((t) => t.id);
+  assert.ok(ids.includes("materialplaner") && ids.includes("productionplaner") && ids.includes("zusammenspiel"));
+  assert.ok(!tourenFuer("beide").some((t) => t.app === "station"));
+  assert.deepEqual(tourenFuer("m").map((t) => t.app).filter((a) => a !== "m" && a !== "beide"), [], "Einzel-App unverändert");
 });

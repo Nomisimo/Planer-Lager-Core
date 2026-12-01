@@ -7,7 +7,7 @@ import { datumAnzeige } from "@lager/domain/zeit.js";
 /** Öffnet einen Pfad in der zuständigen App (gleiche App: navigieren, sonst Deep-Link). */
 export function useOeffne() {
   const { app, navigiere, oeffneAndereApp } = useLager();
-  return (zielApp, pfad) => (zielApp === app || zielApp === "beide" ? navigiere(pfad) : oeffneAndereApp(pfad));
+  return (zielApp, pfad) => (zielApp === app || zielApp === "beide" || app === "beide" ? navigiere(pfad) : oeffneAndereApp(pfad));
 }
 
 /** FA-35 Startseite. `schnell`: [{titel, icon, app, pfad}] Schnellzugriff der App. */
@@ -42,7 +42,7 @@ export function Startseite({ untertitel, schnell = [] }) {
             <div className="lp-label">Starts (nächste 7 Tage)</div>
             {r.woche.starts.length ? <ul className="lp-liste">{r.woche.starts.map((p) => (
               <li key={p.id}><a href={`#/projekte/${p.id}`} onClick={(e) => { e.preventDefault(); oeffne("p", `/projekte/${p.id}`); }}>{p.nummer} {p.name}</a> · {datumAnzeige(p.beginn)}
-                {app === "m" && <> · <a href={`#/projekte/${p.id}/packen`}>packen</a></>}</li>))}</ul>
+                {app !== "p" && <> · <a href={`#/projekte/${p.id}/packen`}>packen</a></>}</li>))}</ul>
               : <p className="lp-hinweis">Keine Starts in den nächsten 7 Tagen.</p>}
           </div>
           <div data-testid="woche-rueckgaben">

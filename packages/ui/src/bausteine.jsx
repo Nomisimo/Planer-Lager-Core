@@ -280,7 +280,7 @@ export function GeldEingabe({ cent, onCent, ...p }) {
 }
 const euroOhne = (c) => euro(c, { symbol: false });
 
-const APP_NAME = { m: "Materialplaner", p: "Productionplaner" };
+const APP_NAME = { m: "Materialplaner", p: "Productionplaner", beide: "Planer-Lager" };
 /** GLEICH-06: Präsenz-Chips „wer ist gerade hier“ (WebSocket-Hub, verfällt nach 30 s ohne Erneuerung). ort z. B. "projekt:5". */
 export function Praesenz({ ort }) {
   const lager = useLager();

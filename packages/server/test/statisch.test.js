@@ -115,6 +115,36 @@ test("WEB-10 Portal / zeigt nur Kacheln, für die die Rolle Rechte hat", async (
   } finally { await s.ende(); }
 });
 
+test("WEB-16 /planer/ liefert die vereinte App aus; Portal-Kachel nur mit Bundle und Zugriff auf beide Apps", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lager-web-"));
+  fakeBundle(dir, "materialplaner"); fakeBundle(dir, "productionplaner");
+  const s = await starteTestServer({ config: { webAppsDir: dir } });
+  try {
+    // ohne Bundle: keine Kachel, die Adresse erklärt, was fehlt; Einzel-Apps laufen weiter
+    assert.doesNotMatch((await s.api("GET", "/")).text, /kachel-planer/);
+    const fehlt = await s.api("GET", "/planer/");
+    assert.equal(fehlt.status, 503);
+    assert.match(fehlt.text, /beide Apps in einem Fenster/);
+    assert.equal((await s.api("GET", "/materialplaner/")).status, 200);
+    fakeBundle(dir, "planer");
+    const i = await s.api("GET", "/planer/");
+    assert.equal(i.status, 200);
+    assert.equal(i.headers.get("cache-control"), "no-store");
+    assert.match((await s.api("GET", "/planer/assets/app.0123456789ab.js")).headers.get("cache-control"), /immutable/);
+    assert.equal((await s.api("GET", "/planer/manifest.webmanifest")).json.start_url, "/planer/");
+    const cookie = async (name, rolle) => {
+      await legeBenutzerAn(s.db.pool, { benutzername: name, passwort: PW, rolle });
+      const r = await s.api("POST", "/api/v1/anmelden", { benutzername: name, passwort: PW, art: "web" });
+      return { Cookie: r.headers.get("set-cookie").split(";")[0] };
+    };
+    assert.match((await s.api("GET", "/")).text, /kachel-planer/);
+    assert.match((await s.api("GET", "/", undefined, await cookie("chef", "Administrator"))).text, /kachel-planer/);
+    const lager = await s.api("GET", "/", undefined, await cookie("lager", "Lager-Arbeitsplatz"));
+    assert.match(lager.text, /kachel-materialplaner/);
+    assert.doesNotMatch(lager.text, /kachel-planer/, "nur eine App erlaubt → keine vereinte Kachel");
+  } finally { await s.ende(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("HANDY-01 /scanner liefert die Handy-Seite (eigenes Bundle, Manifest, ohne Cache); HANDY-05 Kachel im Portal nur mit Recht packen und Freischaltung", async () => {
   const { scanner } = await baueStationWeb({ minify: false });
   assert.match(scanner, /^scanner\.[0-9a-f]{12}\.js$/);

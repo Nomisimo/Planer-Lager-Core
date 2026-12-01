@@ -1,4 +1,5 @@
-// Auslieferung von station-web (UI-8) und der Browser-Versionen beider Apps (ARCHITEKTUR §10, WEB-14/15):
+// Auslieferung von station-web (UI-8) und der Browser-Versionen beider Apps (ARCHITEKTUR §10, WEB-14/15),
+// optional zusätzlich beide Apps als eine Browser-App unter /planer/ (WEB-16):
 // index.html ohne Cache, Assets mit Hash im Namen dauerhaft cachebar, strenge CSP. Portal unter / (WEB-10).
 import fs from "node:fs";
 import path from "node:path";
@@ -20,15 +21,21 @@ export const WEB_APPS = Object.freeze([
     bereiche: ["material", "geraete", "packen", "zonen", "verwaltung"] },
   { id: "productionplaner", titel: "Productionplaner", text: "Kunden, Projekte, Angebote, Aufgaben, Kalender, Planungszeit",
     bereiche: ["kunden", "projekte", "angebote", "zeiten", "zeitrechner", "verwaltung"] },
+  // WEB-16 (optional): beide Apps in einem Fenster. Kachel nur, wenn das Bundle da ist und die Rolle beide Apps sieht.
+  { id: "planer", titel: "Planer-Lager", text: "Beide Apps in einem Fenster: Aufträge, Material und Lager ohne Wechsel", vereint: true, bereiche: [] },
 ]);
-export const appsFuer = (nutzer) => WEB_APPS.filter((a) => nutzer?.admin || a.bereiche.some((b) => darf(nutzer?.rechte, b, "r")));
+const EINZEL = WEB_APPS.filter((a) => !a.vereint);
+export const appsFuer = (nutzer) => {
+  const einzeln = EINZEL.filter((a) => nutzer?.admin || a.bereiche.some((b) => darf(nutzer?.rechte, b, "r")));
+  return einzeln.length === EINZEL.length ? [...einzeln, ...WEB_APPS.filter((a) => a.vereint)] : einzeln;
+};
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** Portal: reines HTML ohne Script (CSP), Kacheln nach Rechten. */
-function portalHtml(nutzer, testsystem = false) {
+function portalHtml(nutzer, testsystem = false, vorhanden = () => true) {
   const kachel = (href, titel, text, testid) => `<a class="k" href="${href}" data-testid="${testid}"><strong>${esc(titel)}</strong><span>${esc(text)}</span></a>`;
-  const apps = nutzer ? appsFuer(nutzer) : WEB_APPS;
+  const apps = (nutzer ? appsFuer(nutzer) : WEB_APPS).filter((a) => !a.vereint || vorhanden(a.id));
   const kacheln = apps.map((a) => kachel(`/${a.id}/`, a.titel, a.text, `kachel-${a.id}`));
   if (!nutzer || nutzer.admin) kacheln.push(kachel("/station", "Arbeitsplatz", "Lager-Arbeitsplatz oder Anzeige-Bildschirm einrichten", "kachel-station"));
   const kopf = nutzer ? `Angemeldet als ${esc(nutzer.name || nutzer.benutzername)} (${esc(nutzer.rolle)}).` : "Wähle eine App. Du meldest dich dort einmal an, danach gilt die Anmeldung für beide Apps.";
@@ -58,7 +65,8 @@ export function statischModul(router, { config }) {
     ctx.res.writeHead(200, { "Content-Type": TYPEN[".html"], "Cache-Control": "no-store", "Content-Security-Policy": SEITEN_CSP });
     ctx.res.end(fs.readFileSync(datei));
   };
-  router.get("/", { oeffentlich: true }, (ctx) => html(ctx, portalHtml(ctx.nutzer, !!config?.testModus)));
+  const vorhanden = (id) => fs.existsSync(path.join(webDir, id, "index.html"));
+  router.get("/", { oeffentlich: true }, (ctx) => html(ctx, portalHtml(ctx.nutzer, !!config?.testModus, vorhanden)));
   // Browser fragen von selbst nach /favicon.ico; ohne Antwort stünde ein 404 in der Konsole (REMOTE-03).
   router.get("/favicon.ico", { oeffentlich: true }, (ctx) => { ctx.res.writeHead(204, { "Cache-Control": "public, max-age=86400" }); ctx.res.end(); });
   router.get("/station", { oeffentlich: true }, seite);
@@ -75,7 +83,7 @@ export function statischModul(router, { config }) {
   // Browser-Versionen (WEB-14/15): /<app>/ = index.html, /<app>/assets/<name>.<hash>.<ext> dauerhaft cachebar
   for (const app of WEB_APPS) {
     const ordner = path.join(webDir, app.id);
-    const fehlt = () => new HttpFehler(503, `Die Browser-Version des ${app.titel}s ist auf diesem Server nicht installiert. Der Admin muss das Server-Image neu bauen (siehe BETRIEB.md, Abschnitt Browser-Version).`);
+    const fehlt = () => new HttpFehler(503, `Die Browser-Version ${app.vereint ? "„Planer-Lager“ (beide Apps in einem Fenster)" : `des ${app.titel}s`} ist auf diesem Server nicht installiert. Der Admin muss das Server-Image neu bauen (siehe BETRIEB.md, Abschnitt Browser-Version).`);
     router.get(`/${app.id}`, { oeffentlich: true }, (ctx) => {
       if (!ctx.url.pathname.endsWith("/")) { ctx.res.writeHead(301, { Location: `/${app.id}/${ctx.url.search}` }); ctx.res.end(); return; }
       const p = path.join(ordner, "index.html");

@@ -70,8 +70,8 @@ export function schritteFuer(tour, nutzer, web, darf) {
     && !(s.nurDesktop && web) && !(s.nurWeb && !web));
 }
 
-/** Touren, die in einer App angeboten werden. @param {"m"|"p"|"station"} app */
-export const tourenFuer = (app) => TOUREN.filter((t) => t.app === app || (t.app === "beide" && app !== "station"));
+/** Touren, die in einer App angeboten werden; die vereinte Browser-App ("beide") bietet alle außer Arbeitsplatz. @param {"m"|"p"|"beide"|"station"} app */
+export const tourenFuer = (app) => TOUREN.filter((t) => t.app === app || (app === "beide" && t.app !== "station") || (t.app === "beide" && app !== "station"));
 
 /** Alle Anker (TOUR-07). */
 export const alleAnker = () => [...new Set(TOUREN.flatMap((t) => t.schritte.map((s) => s.anker)))];

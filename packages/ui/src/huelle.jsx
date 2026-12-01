@@ -5,7 +5,7 @@ import { useSeriellerScanner } from "./seriell.jsx";
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { erstelleApi, Live } from "@lager/client";
 import { themaVariablen, THEMEN, DICHTEN, MODI } from "./themen.js";
-import { menueFuer, aktiverEintrag, MENUE, zielInAndererApp } from "./menue.js";
+import { menueFuer, aktiverEintrag, MENUE, zielInAndererApp, appFuerPfad } from "./menue.js";
 import { passeMuster, zerlegeHash, deepLinkZuPfad } from "./router.js";
 import { fehlerText } from "./texte.js";
 import { Ctx, useLager } from "./kontext.js";
@@ -23,7 +23,11 @@ export const HID_KEY = "lager-hid";
 export function hidEinstellungen() { try { return pruefeHid(JSON.parse(localStorage.getItem(HID_KEY) || "{}")); } catch { return pruefeHid({}); } }
 
 export const PROTOKOLL_ERWARTET = 1;
-const APPS = { m: { id: "materialplaner", titel: "Materialplaner" }, p: { id: "productionplaner", titel: "Productionplaner" } };
+const APPS = { m: { id: "materialplaner", titel: "Materialplaner" }, p: { id: "productionplaner", titel: "Productionplaner" },
+  // WEB-16: beide Apps in einer Browser-App unter /planer/ (optional, die Einzel-Apps bleiben)
+  beide: { id: "planer", titel: "Planer-Lager" } };
+/** Adresse der vereinten Browser-App bzw. einer Einzel-App an derselben Stelle. */
+export const webAppAdresse = (id, pfad) => `/${id}/#${pfad || "/"}`;
 
 /** Kontext für eigene Hüllen (Arbeitsplatz-Web): { api, live, nutzer, navigiere, scanZiel, … }. */
 export const LagerKontext = Ctx;
@@ -194,11 +198,13 @@ function DarstellungDialog({ design, onAendern, onSchliessen }) {
 }
 
 /**
- * @param {{app: "m"|"p", seiten: {muster: string, Komponente: any}[], kopfExtra?: any, onCode?: (code: string, ctx: any) => void}} props
+ * @param {{app: "m"|"p"|"beide", seiten: {muster: string, Komponente: any}[], kopfExtra?: any, onCode?: (code: string, ctx: any) => void}} props
+ * app = "beide": vereinte Browser-App (WEB-16) – alle Seiten in einem Fenster, Sprünge „in die andere App“ bleiben hier.
  */
 export function AppHuelle({ app, seiten, onCode }) {
   stilEinfuegen();
-  const self = APPS[app], andere = APPS[app === "m" ? "p" : "m"];
+  const vereint = app === "beide";
+  const self = APPS[app], andere = vereint ? null : APPS[app === "m" ? "p" : "m"];
   const [info, setInfo] = useState(null);
   const [token, setToken] = useState(undefined); // undefined = lädt
   const [nutzer, setNutzer] = useState(null);
@@ -325,6 +331,11 @@ export function AppHuelle({ app, seiten, onCode }) {
 
   /** App-Schalter / Sprung in die andere App mit Kontext (ARCHITEKTUR §4.3). */
   const oeffneAndereApp = useCallback(async (zielPfad = pfad, { neuerTab = false } = {}) => {
+    if (vereint) {
+      // Vereinte App: die „andere App“ ist schon da – einfach hinnavigieren (neuer Tab auf Wunsch).
+      if (neuerTab) window.open(webAppAdresse(self.id, zielPfad), "_blank"); else navigiere(zielPfad);
+      return webAppAdresse(self.id, zielPfad);
+    }
     if (web) {
       // Browser: gleicher Server, das Sitzungs-Cookie gilt für beide Apps (WEB-02)
       await plattform.oeffneAndereApp({ appId: andere.id, pfad: zielPfad, neuerTab });
@@ -352,7 +363,8 @@ export function AppHuelle({ app, seiten, onCode }) {
   const inDesktopOeffnen = useCallback(async () => {
     let code = null;
     try { code = (await api.post("/api/v1/handoff")).code; } catch { /* Desktop-App fragt dann nach Login */ }
-    const link = `${self.id}://${pfad.replace(/^\//, "")}${code ? `?handoff=${encodeURIComponent(code)}` : ""}`;
+    const ziel = vereint ? APPS[appFuerPfad(pfad)] : self;
+    const link = `${ziel.id}://${pfad.replace(/^\//, "")}${code ? `?handoff=${encodeURIComponent(code)}` : ""}`;
     window.__lagerDesktopLink = link; // für Tests: Protokoll-Links lassen sich im Browser nicht beobachten
     window.location.href = link;
     return link;
@@ -402,12 +414,17 @@ export function AppHuelle({ app, seiten, onCode }) {
           <span className="lp-meta">{firma ? firma + " · " : ""}<button type="button" className="lp-link-knopf" data-testid="version" title="Was ist neu?" onClick={() => setNeuZeigen(true)}>Version {info.version}</button></span>
           <div className="lp-kopf-rechts">
             <CodeFeld onCode={(c) => onCode?.(c, kontext)} />
-            <button className="lp-btn lp-btn-klein" data-testid="app-schalter" data-tour="app-schalter" title={`Zum ${andere.titel} wechseln (gleiche Stelle, ohne neue Anmeldung)`} onClick={() => oeffneAndereApp(zielInAndererApp(pfad, app === "m" ? "p" : "m"))}>
+            {!vereint && <button className="lp-btn lp-btn-klein" data-testid="app-schalter" data-tour="app-schalter" title={`Zum ${andere.titel} wechseln (gleiche Stelle, ohne neue Anmeldung)`} onClick={() => oeffneAndereApp(zielInAndererApp(pfad, app === "m" ? "p" : "m"))}>
               <Icon name="ArrowLeftRight" size={14} />{andere.titel}
-            </button>
-            {web && <button className="lp-btn lp-btn-geist lp-btn-klein" data-testid="in-desktop" data-tour="in-desktop" title={`In der Desktop-App öffnen (${self.titel} muss installiert sein)`} aria-label="In Desktop-App öffnen" onClick={inDesktopOeffnen}><Icon name="Monitor" size={14} /></button>}
+            </button>}
+            {/* WEB-16: im Browser wahlweise beide Apps in einem Fenster oder getrennt – an derselben Stelle */}
+            {web && !vereint && <a className="lp-btn lp-btn-geist lp-btn-klein" data-testid="app-vereinen" href={webAppAdresse(APPS.beide.id, pfad)}
+              title="Beide Apps zusammen in einem Fenster öffnen (gleiche Stelle, ohne neue Anmeldung)" aria-label="Beide Apps zusammen öffnen"><Icon name="Combine" size={14} /></a>}
+            {vereint && <a className="lp-btn lp-btn-geist lp-btn-klein" data-testid="app-trennen" href={webAppAdresse(APPS[appFuerPfad(pfad)].id, pfad)}
+              title={`Getrennt öffnen: nur den ${APPS[appFuerPfad(pfad)].titel} an dieser Stelle`} aria-label="Apps getrennt öffnen"><Icon name="SquareSplitHorizontal" size={14} /></a>}
+            {web && <button className="lp-btn lp-btn-geist lp-btn-klein" data-testid="in-desktop" data-tour="in-desktop" title={`In der Desktop-App öffnen (${(vereint ? APPS[appFuerPfad(pfad)] : self).titel} muss installiert sein)`} aria-label="In Desktop-App öffnen" onClick={inDesktopOeffnen}><Icon name="Monitor" size={14} /></button>}
             {!web && <button className="lp-btn lp-btn-geist lp-btn-klein" data-testid="im-browser" data-tour="im-browser" title="Diese Ansicht im Browser öffnen (ohne neue Anmeldung)" aria-label="Im Browser öffnen" onClick={imBrowserOeffnen}><Icon name="Globe" size={14} /></button>}
-            {zeit.timer && <TimerAnzeige zeit={zeit} navigiere={(p) => (app === "p" ? navigiere(p) : oeffneAndereApp(p))} />}
+            {zeit.timer && <TimerAnzeige zeit={zeit} navigiere={(p) => (app !== "m" ? navigiere(p) : oeffneAndereApp(p))} />}
             <OnlineStatus live={live} />
             <Glocke />
             <button className="lp-btn lp-btn-geist lp-btn-klein" title="Darstellung" aria-label="Darstellung" onClick={() => setDarstellung(true)}><Icon name="Palette" size={14} /></button>
@@ -421,7 +438,7 @@ export function AppHuelle({ app, seiten, onCode }) {
               <div className="lp-menue-gruppe">{g.gruppe}</div>
               {g.eintraege.map((e) => (
                 <button key={e.pfad} className="lp-menue-eintrag" data-tour={`menue-${e.pfad}`} aria-current={aktiv?.pfad === e.pfad ? "page" : undefined}
-                  title={e.fremd ? `Öffnet im ${andere.titel}` : undefined}
+                  title={e.fremd ? `Öffnet im ${andere?.titel}` : undefined}
                   onClick={() => { setMenueOffen(false); e.fremd ? oeffneAndereApp(e.pfad) : navigiere(e.pfad); }}>
                   <Icon name={e.icon} />{e.titel}{e.fremd && <Icon name="ExternalLink" size={13} className="lp-fremd" />}
                 </button>
@@ -443,7 +460,7 @@ export function AppHuelle({ app, seiten, onCode }) {
         {!nutzer.tour?.willkommen && !willkommenZu && !laufend && <Modal titel={`Willkommen im ${self.titel}`} onSchliessen={() => setWillkommenZu(true)} fuss={<>
           <Knopf art="geist" onClick={() => { setWillkommenZu(true); merkeTour({ willkommen: true }); }}>Nicht mehr anzeigen</Knopf>
           <Knopf onClick={() => setWillkommenZu(true)}>Später</Knopf>
-          <Knopf art="primaer" icon="Play" onClick={() => { merkeTour({ willkommen: true }); tour.starte(app === "m" ? "materialplaner" : "productionplaner"); }}>Tour starten</Knopf></>}>
+          <Knopf art="primaer" icon="Play" onClick={() => { merkeTour({ willkommen: true }); tour.starte(app === "m" ? "materialplaner" : vereint ? "zusammenspiel" : "productionplaner"); }}>Tour starten</Knopf></>}>
           <p style={{ marginTop: 0 }}>Schön, dass du da bist, {nutzer.name || nutzer.benutzername}! Eine kurze Tour zeigt dir in wenigen Schritten, wo du was findest. Sie ändert keine Daten.</p>
           <p className="lp-hinweis" style={{ marginBottom: 0 }}>Alle Touren findest du später unter System › Hilfe.</p>
         </Modal>}

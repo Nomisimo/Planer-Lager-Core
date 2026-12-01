@@ -73,6 +73,6 @@ jobs:
       - uses: actions/checkout@v6
       - run: docker build -t planer-lager-server .
       - run: |
-          for a in materialplaner productionplaner; do
+          for a in materialplaner productionplaner planer; do
             docker run --rm --entrypoint sh planer-lager-server -c "test -f /app/web/$a/index.html && ls /app/web/$a/assets | grep -E '^app\.[0-9a-f]{12}\.js$'"
           done

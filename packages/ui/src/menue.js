@@ -41,13 +41,14 @@ export const MENUE = [
 
 /**
  * Menü für Rolle und App. Einträge der anderen App bleiben sichtbar (Sprung per Deep-Link), sind aber markiert.
+ * In der vereinten Browser-App (app = "beide", WEB-16) ist nichts fremd.
  * Gruppen ohne erlaubte Einträge entfallen.
- * @param {Record<string,string>} rechte @param {"m"|"p"} app
+ * @param {Record<string,string>} rechte @param {"m"|"p"|"beide"} app
  */
 export function menueFuer(rechte, app) {
   return MENUE.map((g) => ({
     gruppe: g.gruppe,
-    eintraege: g.eintraege.filter((e) => darf(rechte, e.bereich, "r")).map((e) => ({ ...e, fremd: e.app !== "beide" && e.app !== app })),
+    eintraege: g.eintraege.filter((e) => darf(rechte, e.bereich, "r")).map((e) => ({ ...e, fremd: app !== "beide" && e.app !== "beide" && e.app !== app })),
   })).filter((g) => g.eintraege.length);
 }
 
@@ -73,4 +74,28 @@ export function zielInAndererApp(pfad, ziel) {
   if (pack) return ziel === "p" ? `/projekte/${pack[1]}` : pfad;
   const e = aktiverEintrag(nur, MENUE.flatMap((g) => g.eintraege));
   return e && (e.app === "beide" || e.app === ziel) ? pfad : "/";
+}
+
+/**
+ * WEB-16: Welche Einzel-App ist für einen Pfad zuständig? Gemeinsame Seiten (Übersicht, Suche, Verwaltung …)
+ * gehören zu `standard`. Pack-/Rückgabeansicht liegt im Materialplaner, Projekt-Unterseiten sonst im Productionplaner.
+ * @param {string} pfad @param {"m"|"p"} [standard] @returns {"m"|"p"}
+ */
+export function appFuerPfad(pfad, standard = "p") {
+  const nur = String(pfad || "/").split("?")[0];
+  if (/^\/projekte\/\d+\/(packen|rueckgabe)$/.test(nur)) return "m";
+  const e = aktiverEintrag(nur, MENUE.flatMap((g) => g.eintraege));
+  return e && e.app !== "beide" ? e.app : standard;
+}
+
+/**
+ * WEB-16: Seitenlisten beider Apps zu einer zusammenführen. Bei gleichem Muster gewinnt die erste Liste,
+ * `vorrang` (z. B. eine gemeinsame Startseite) steht vor allen.
+ * @param {...{muster: string}[]} listen
+ */
+export function vereineSeiten(...listen) {
+  const gesehen = new Set();
+  const out = [];
+  for (const s of listen.flat()) if (!gesehen.has(s.muster)) { gesehen.add(s.muster); out.push(s); }
+  return out;
 }

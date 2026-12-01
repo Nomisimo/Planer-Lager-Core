@@ -45,7 +45,7 @@ export function BenutzerVerwaltung() {
       <Section>
         <Tabelle zeilen={l.daten} onZeile={(b) => setForm(b)} leer="Noch keine Benutzer." spalten={[
           { titel: "Benutzername", wert: (b) => <strong>{b.benutzername}</strong> }, { titel: "Name", feld: "name" }, { titel: "Rolle", feld: "rolle" },
-          { titel: "Status", wert: (b) => (<>{b.aktiv ? <Badge farbe="var(--lp-ok)" text="#fff">aktiv</Badge> : <Badge>deaktiviert</Badge>}{b.passwort_wechsel && <> <Badge>muss Passwort ändern</Badge></>}</>) },
+          { titel: "Status", wert: (b) => (<>{b.aktiv ? <Badge farbe="var(--lp-ok)" text="#fff">aktiv</Badge> : <Badge>deaktiviert</Badge>}{b.passwort_wechsel && <> <Badge>muss Passwort ändern</Badge></>}{b.handy_scanner && <> <Badge>Handy-Scanner</Badge></>}</>) },
           { titel: "2FA", wert: (b) => (b.totp_aktiv ? "an" : "–") }, { titel: "Letzte Anmeldung", wert: (b) => zeitpunktAnzeige(b.letzter_login) || "nie" },
           { titel: "", wert: (b) => b.id !== nutzer.id && <span style={{ whiteSpace: "nowrap" }}>
             <Knopf klein art="geist" icon="Key" aria-label={`Passwort von ${b.benutzername} zurücksetzen`} title="Passwort zurücksetzen" onClick={(e) => { e.stopPropagation(); zuruecksetzen(b); }} />
@@ -65,9 +65,9 @@ export function BenutzerVerwaltung() {
 function BenutzerFormular({ b, rollen, onFertig }) {
   const { api } = useLager();
   const neu = !b.id;
-  const f = useFormular({ benutzername: b.benutzername || "", name: b.name || "", email: b.email || "", rolle_id: b.rolle_id ? String(b.rolle_id) : "", aktiv: b.aktiv !== false, passwort: "", version: b.version });
+  const f = useFormular({ benutzername: b.benutzername || "", name: b.name || "", email: b.email || "", rolle_id: b.rolle_id ? String(b.rolle_id) : "", aktiv: b.aktiv !== false, handy_scanner: !!b.handy_scanner, passwort: "", version: b.version });
   const speichern = () => f.absenden(async (w) => {
-    const body = { name: w.name, email: w.email, rolle_id: Number(w.rolle_id) || undefined, aktiv: w.aktiv, version: w.version, ...(w.passwort ? { passwort: w.passwort } : {}) };
+    const body = { name: w.name, email: w.email, rolle_id: Number(w.rolle_id) || undefined, aktiv: w.aktiv, handy_scanner: w.handy_scanner, version: w.version, ...(w.passwort ? { passwort: w.passwort } : {}) };
     if (neu) await api.post("/api/v1/verwaltung/benutzer", { ...body, benutzername: w.benutzername, passwort: w.passwort });
     else await api.put(`/api/v1/verwaltung/benutzer/${b.id}`, body);
     onFertig({ level: "success", text: neu ? `${w.benutzername} angelegt. Beim ersten Login wählt ${w.benutzername} ein eigenes Passwort.` : `${b.benutzername} gespeichert.${w.passwort ? ` Alte Anmeldungen sind beendet; beim nächsten Login wählt ${b.benutzername} ein eigenes Passwort.` : ""}` });
@@ -83,6 +83,8 @@ function BenutzerFormular({ b, rollen, onFertig }) {
       <Feld label={neu ? "Passwort" : "Neues Passwort"} pflicht={neu} fehler={f.fehler.passwort} hinweis={neu ? "Startpasswort, mindestens 10 Zeichen – beim ersten Login wird es geändert" : "leer lassen = unverändert; sonst Startpasswort, beim nächsten Login wird es geändert"}>
         <Eingabe aria-label={neu ? "Passwort" : "Neues Passwort"} type="password" autoComplete="new-password" value={f.werte.passwort} onChange={f.setze("passwort")} /></Feld>
       {!neu && <Toggle label="Aktiv (darf sich anmelden)" checked={f.werte.aktiv} onChange={f.setze("aktiv")} />}
+      {/* HANDY-07: Handy-Scanner pro Person freischalten; zum Buchen braucht die Rolle zusätzlich „Packen & Rückgabe: ändern“. */}
+      <Toggle label="Handy-Scanner freigeschaltet (Handy als Scanner mit Kamera)" checked={f.werte.handy_scanner} onChange={f.setze("handy_scanner")} />
     </Modal>
   );
 }

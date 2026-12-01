@@ -9,11 +9,16 @@ const FORMATE = [F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.QR_CODE, F.DATA_MAT
 
 export const kameraMoeglich = () => typeof window !== "undefined" && window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 
-function KameraDialog({ onCode, onSchliessen }) {
+/**
+ * Laufendes Kamerabild, das jeden neu erkannten Code meldet (auch am Handy-Scanner /scanner, HANDY-02).
+ * `elementId` muss auf der Seite eindeutig sein.
+ */
+export function KameraBild({ onCode, onStatus, elementId = "lp-kamera", hoehe = 240 }) {
   const ref = useRef(null);
   const letzter = useRef(null);
+  const meldeCode = useRef(onCode);
+  meldeCode.current = onCode;
   const [fehler, setFehler] = useState(null);
-  const [gelesen, setGelesen] = useState(null);
   useEffect(() => {
     let scanner = null, aus = false;
     (async () => {
@@ -26,21 +31,31 @@ function KameraDialog({ onCode, onSchliessen }) {
           const jetzt = Date.now();
           if (!neuerTreffer(letzter.current, text, jetzt)) return;
           letzter.current = { code: text, zeit: jetzt };
-          setGelesen(text);
-          onCode(text);
+          meldeCode.current(text);
         }, () => {});
         if (aus) scanner.stop().catch(() => {});
+        else onStatus?.("laeuft");
       } catch (e) {
-        setFehler(/Permission|NotAllowed/i.test(String(e)) ? "Kein Zugriff auf die Kamera. Erlaube die Kamera in den Browser-Einstellungen und öffne den Dialog erneut."
-          : "Die Kamera lässt sich nicht starten. Prüfe, ob eine Kamera angeschlossen ist und kein anderes Programm sie nutzt.");
+        onStatus?.("fehler");
+        setFehler(/Permission|NotAllowed/i.test(String(e)) ? "Kein Zugriff auf die Kamera. Erlaube die Kamera in den Browser-Einstellungen und öffne den Scanner erneut."
+          : "Die Kamera lässt sich nicht starten. Prüfe, ob eine Kamera vorhanden ist und kein anderes Programm sie nutzt.");
       }
     })();
     return () => { aus = true; if (scanner?.isScanning) scanner.stop().catch(() => {}); };
   }, []);
   return (
-    <Modal titel="Mit der Kamera scannen" breite={640} onSchliessen={onSchliessen} fuss={<Knopf art="primaer" icon="X" onClick={onSchliessen}>Schließen</Knopf>}>
+    <>
       {fehler && <Meldung level="error" text={fehler} />}
-      <div id="lp-kamera" ref={ref} data-testid="kamera-bild" style={{ width: "100%", minHeight: 240, background: "#000", borderRadius: 8, overflow: "hidden" }} />
+      <div id={elementId} ref={ref} data-testid="kamera-bild" style={{ width: "100%", minHeight: hoehe, background: "#000", borderRadius: 8, overflow: "hidden" }} />
+    </>
+  );
+}
+
+function KameraDialog({ onCode, onSchliessen }) {
+  const [gelesen, setGelesen] = useState(null);
+  return (
+    <Modal titel="Mit der Kamera scannen" breite={640} onSchliessen={onSchliessen} fuss={<Knopf art="primaer" icon="X" onClick={onSchliessen}>Schließen</Knopf>}>
+      <KameraBild onCode={(text) => { setGelesen(text); onCode(text); }} />
       <p className="lp-hinweis" role="status" aria-live="polite" data-testid="kamera-status">{gelesen ? `Gelesen: ${gelesen}` : "Halte den Code in das helle Feld. Jeder erkannte Code wird sofort gebucht."}</p>
     </Modal>
   );

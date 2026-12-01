@@ -114,3 +114,38 @@ test("WEB-10 Portal / zeigt nur Kacheln, für die die Rolle Rechte hat", async (
     assert.match(anzeige.text, /keinen Zugriff/);
   } finally { await s.ende(); }
 });
+
+test("HANDY-01 /scanner liefert die Handy-Seite (eigenes Bundle, Manifest, ohne Cache); HANDY-05 Kachel im Portal nur mit Recht packen und Freischaltung", async () => {
+  const { scanner } = await baueStationWeb({ minify: false });
+  assert.match(scanner, /^scanner\.[0-9a-f]{12}\.js$/);
+  const s = await starteTestServer();
+  try {
+    for (const pfad of ["/scanner", "/scanner/"]) {
+      const r = await s.api("GET", pfad);
+      assert.equal(r.status, 200);
+      assert.equal(r.headers.get("cache-control"), "no-store");
+      assert.match(r.text, new RegExp(`/assets/${scanner.replace(".", "\\.")}`));
+      assert.doesNotMatch(r.text, /<script>/, "kein Inline-Script (CSP)");
+      assert.match(r.text, /viewport-fit=cover/);
+    }
+    const m = await s.api("GET", "/scanner/manifest.webmanifest");
+    assert.equal(m.status, 200);
+    assert.equal(m.json.start_url, "/scanner");
+    assert.equal((await s.api("GET", `/assets/${scanner}`)).status, 200);
+    const js = fs.readFileSync(path.join(STATION_DIST, scanner), "utf8");
+    for (const t of ["Produktion", "Ausgang", "Eingang", "Schnell-Ausgang"]) assert.ok(js.includes(t), `Modus ${t} im Bundle`);
+    const cookie = async (name, rolle) => {
+      await legeBenutzerAn(s.db.pool, { benutzername: name, passwort: PW, rolle });
+      const r = await s.api("POST", "/api/v1/anmelden", { benutzername: name, passwort: PW, art: "web" });
+      return { Cookie: r.headers.get("set-cookie").split(";")[0] };
+    };
+    assert.match((await s.api("GET", "/")).text, /kachel-scanner/);
+    const lagerCookie = await cookie("lager2", "Lager / Techniker");
+    assert.doesNotMatch((await s.api("GET", "/", undefined, lagerCookie)).text, /kachel-scanner/, "HANDY-07 ohne Freischaltung keine Kachel");
+    await s.db.pool.query("UPDATE benutzer SET handy_scanner = true WHERE benutzername IN ('lager2', 'tv2')");
+    assert.match((await s.api("GET", "/", undefined, lagerCookie)).text, /kachel-scanner/);
+    const tv = await cookie("tv2", "Anzeige (Bildschirm)");
+    await s.db.pool.query("UPDATE benutzer SET handy_scanner = true WHERE benutzername = 'tv2'");
+    assert.doesNotMatch((await s.api("GET", "/", undefined, tv)).text, /kachel-scanner/, "ohne Recht Packen keine Kachel");
+  } finally { await s.ende(); }
+});

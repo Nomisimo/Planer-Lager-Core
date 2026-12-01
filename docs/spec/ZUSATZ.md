@@ -87,3 +87,13 @@ Echter Testserver unter `https://<TEST_DOMAIN>`: Instanz und Netz per `oracle-in
 - REMOTE-08 Neustart über `wartung-test.yml` → Daten bleiben erhalten (Volumes).
 - REMOTE-09 Testmodus nur mit `LAGER_MODUS=test`: sonst Test-Token 401 und Test-Routen 404; ohne Token ≥ 32 Zeichen startet der Server nicht; Test-Token = Admin „claude-test“ (protokolliert), Benutzer-Cookie geht vor; noindex + robots.txt.
 - REMOTE-10 Einmal-Zugang (`sam-zugang`): Admin mit Einmal-Passwort, beim ersten Login eigenes Passwort und 2FA, erneut ausführen = neues Passwort.
+
+## Handy-Scanner (Momo, 01.12.)
+Das Handy als Scanner mit der Kamera, im Browser unter `/scanner` (Teil von station-web, Anmeldung mit dem normalen Konto).
+- HANDY-01 `/scanner` liefert die Handy-Seite (eigenes Bundle, Manifest für den Home-Bildschirm, kein Inline-Script) mit vier Modi: Produktion (Projekt zuordnen), Ausgang (für ein Projekt packen, am Ende verladen), Eingang (Rückgabe ins Lager), Schnell-Ausgang (ohne Planung).
+- HANDY-02 Jeder Scan gibt am Handy Rückmeldung per Vibration und Ton, je Level unterschiedlich (ok, Warnung, Fehler).
+- HANDY-03 Projektwahl am Handy: nur offene Projekte, Suche nach Nummer/Name/Kunde, Leserecht „Packen“ genügt; ein gescannter Projektcode wählt das Projekt.
+- HANDY-04 Schnell-Ausgang: ein offenes Sammel-Projekt „Schnell-Ausgang <Person> ab <Datum>“ je Person (interner Kunde „Lager intern“), bleibt über mehrere Tage offen, bis es jemand abschließt; danach beginnt ein neues. „Wofür?“ landet in den Notizen.
+- HANDY-05 Portal `/` zeigt die Kachel „Handy-Scanner“ nur, wer freigeschaltet ist und scannen darf.
+- HANDY-06 Im Handy-Format (390 px) ohne seitliches Scrollen: Anmelden, Ausgang und Eingang per Kamera, Schnell-Ausgang per Eingabe, keine Doppelbuchung.
+- HANDY-07 Freischaltung je Benutzer (Verwaltung → Benutzer, Admins immer). Freigeschaltete sehen in der Kopfleiste den Knopf „Handy-Scanner“ mit Link und QR-Code; ohne Freischaltung antworten die Scanner-Schnittstellen 403 mit Hinweis.

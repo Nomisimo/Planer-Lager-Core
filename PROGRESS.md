@@ -177,5 +177,10 @@ Hinter `[x]` kurz notieren: Datum, Repo(s), Testdatei(en). Max. 1 Zeile.
 - [x] Bespielt, `https://<TEST_DOMAIN>` mit gültigem Zertifikat, REMOTE-01–08 grün gegen den echten Server (remote-test.yml im GitHub-Runner)
 - [x] `sam-zugang` gelaufen, Abschlussmeldung an Sam
 
+## Handy-Scanner (Momo, 01.12.)
+- [x] `/scanner` im Handy-Format: Anmeldung mit Konto, Kamera dauerhaft an, Modi Produktion/Ausgang/Eingang/Schnell-Ausgang (HANDY-01–06, D-135)
+- [x] Freischaltung pro Benutzer, Knopf mit QR-Code in der Kopfleiste (HANDY-07, D-136)
+- [ ] Apps: Core-Stand übernehmen (Submodul), damit der Kopfleisten-Knopf und der Haken in Verwaltung → Benutzer auch in den Desktop-Apps erscheinen
+
 ## Phase Z – nur wenn Budget übrig
 - [ ] Android-APK: station-web per Capacitor (wie Stromplaner/webapp), HID-Scanner + Kamera — bewusst nicht begonnen (optional, D-104)

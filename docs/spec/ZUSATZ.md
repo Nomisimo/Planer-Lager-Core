@@ -21,6 +21,7 @@ Wer `https://<server>/materialplaner/` oder `/productionplaner/` öffnet, bekomm
 - WEB-13 „Im Browser öffnen“ aus der Desktop-App (Handoff → Cookie → gleiche Ansicht).
 - WEB-14 Web-Bundle: index.html ohne Inline-Script, gehashte Assets dauerhaft cachebar, index no-store, Manifest vorhanden.
 - WEB-15 Fehlt ein Web-Bundle, antwortet der Server 503 mit verständlichem Text.
+- WEB-16 (Momo, 01.12.) Optional beide Apps als **eine** Browser-App unter `/planer/`: ein Menü mit allen Seiten, Wechsel ohne Neuladen, Codefeld und Sprünge bleiben im Fenster. Die Einzel-Apps bleiben; Knopf „Zusammen“/„Getrennt“ wechselt an derselben Stelle ohne neue Anmeldung. Portal-Kachel nur, wenn die Rolle beide Apps sieht.
 - INT-01 bis INT-06 (App-übergreifend, ARCHITEKTUR §4, Phase 12): INT-01 INT-02 INT-03 INT-04 INT-05 INT-06.
 - INT-07 INT-01 bis INT-06 laufen zusätzlich einmal in der Kombination Browser + Desktop.
 

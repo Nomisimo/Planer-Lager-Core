@@ -30,6 +30,7 @@ Beide Apps laufen zusätzlich im Browser, ausgeliefert vom selben Server. Gleich
 | `https://<DOMAIN>/` | Übersicht mit Kacheln (nur die Apps, für die die eigene Rolle Rechte hat) |
 | `https://<DOMAIN>/materialplaner/` | Materialplaner im Browser |
 | `https://<DOMAIN>/productionplaner/` | Productionplaner im Browser |
+| `https://<DOMAIN>/planer/` | Optional: beide Apps zusammen in einem Fenster (gleiche Anmeldung, oben rechts „Getrennt“/„Zusammen“ wechselt an derselben Stelle) |
 | `https://<DOMAIN>/station` | Arbeitsplatz-Web (Lager-Arbeitsplatz, Anzeige-Bildschirm) |
 
 - Das Image baut die Browser-Versionen selbst: es holt beide App-Repos von GitHub und führt `npm run build:web` aus. Welche Fassung, legen die Build-Argumente fest (Standard `main`), z. B. ein Release-Tag:
@@ -37,7 +38,7 @@ Beide Apps laufen zusätzlich im Browser, ausgeliefert vom selben Server. Gleich
   docker compose build --build-arg MATERIALPLANER_REF=v0.1.0-beta.1 --build-arg PRODUCTIONPLANER_REF=v0.1.0-beta.1 server
   docker compose up -d
   ```
-- Eigener Ablageort statt des Images: `WEB_APPS_DIR=/pfad` mit Unterordnern `materialplaner/` und `productionplaner/` (Inhalt von `dist-web/`).
+- Eigener Ablageort statt des Images: `WEB_APPS_DIR=/pfad` mit Unterordnern `materialplaner/` und `productionplaner/` (Inhalt von `dist-web/`), optional `planer/` (vereinte App: `node scripts/planer-build.cjs --material <Materialplaner> --production <Productionplaner> --out /pfad/planer --minify`). Fehlt `planer/`, zeigt das Portal die Kachel einfach nicht.
 - Fehlt eine Browser-Version, zeigt die Adresse „… ist auf diesem Server nicht installiert“ (HTTP 503). Dann Image neu bauen.
 - Nur in der Desktop-App: Arbeitsplatz-Modus (Vollbild), Direktdruck auf den Etikettendrucker, Bluetooth-Scanner im seriellen Modus, Projektordner öffnen, Server-Adresse ändern. Im Browser druckt „Etikett drucken“ über das Druckfenster des Browsers.
 - Anmeldung im Browser per Sitzungscookie (HttpOnly, Secure, SameSite=Lax) und CSRF-Token. Aus der Desktop-App öffnet „Im Browser öffnen“ dieselbe Ansicht ohne neue Anmeldung.

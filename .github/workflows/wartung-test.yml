@@ -7,6 +7,8 @@
 #   sicherung   Sicherung im Container erstellen und prüfen
 #   zuruecksetzen  Beispieldaten neu laden (eigene Benutzer bleiben)
 #   sam-zugang  Admin „sam“ mit Einmal-Passwort; Passwort nur in /opt/planer-lager/sam-zugang.txt auf dem Server
+#   wp-zugang   neues Passwort für WordPress-„admin“; nur in /opt/planer-lager/wp-zugang.txt auf dem Server
+#   wp-zuruecksetzen  WordPress (unter /wordpress/) samt Datenbank löschen und frisch installieren
 name: Wartung Testserver
 
 on:
@@ -14,7 +16,7 @@ on:
     inputs:
       aktion:
         type: choice
-        options: [pruefen, status, logs, aufraeumen, neustart, sicherung, zuruecksetzen, sam-zugang]
+        options: [pruefen, status, logs, aufraeumen, neustart, sicherung, zuruecksetzen, sam-zugang, wp-zugang, wp-zuruecksetzen]
         default: status
 
 defaults:
@@ -62,7 +64,7 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
         run: bash deploy/oracle/ssh-einrichten.sh
       - name: Skript kopieren
-        run: scp -q deploy/oracle/server.sh lager:/opt/planer-lager/server.sh
+        run: scp -q -r deploy/oracle/server.sh deploy/wordpress lager:/opt/planer-lager/
       - name: Ausführen
         if: inputs.aktion != 'zuruecksetzen'
         run: ssh lager bash /opt/planer-lager/server.sh "$AKTION" | tee ausgabe.txt

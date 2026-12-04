@@ -127,7 +127,8 @@ export function verwaltungModul(router) {
       hash = await hashePasswort(ctx.body.passwort);
     }
     // D-133: Setzt ein Admin das Passwort eines anderen, muss der Benutzer es beim nächsten Login ändern.
-    const wechsel = hash !== b.passwort_hash ? id !== ctx.nutzer.id : b.passwort_wechsel;
+    // D-134: außer der Admin wählt „Wechsel nicht verlangen“ (passwort_wechsel: false) – dann gilt das Passwort dauerhaft.
+    const wechsel = hash !== b.passwort_hash ? id !== ctx.nutzer.id && ctx.body?.passwort_wechsel !== false : b.passwort_wechsel;
     await c.query("UPDATE benutzer SET name = $1, email = $2, aktiv = $3, rolle_id = $4, passwort_hash = $5, passwort_wechsel = $6, handy_scanner = $7 WHERE id = $8",
       [neu.name, neu.email, !!neu.aktiv, neu.rolle_id, hash, wechsel, !!neu.handy_scanner, id]);
     if (hash !== b.passwort_hash) await c.query("DELETE FROM anmelde_versuch WHERE lower(benutzername) = lower($1)", [b.benutzername]);

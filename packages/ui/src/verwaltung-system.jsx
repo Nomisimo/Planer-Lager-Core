@@ -65,12 +65,12 @@ export function BenutzerVerwaltung() {
 function BenutzerFormular({ b, rollen, onFertig }) {
   const { api } = useLager();
   const neu = !b.id;
-  const f = useFormular({ benutzername: b.benutzername || "", name: b.name || "", email: b.email || "", rolle_id: b.rolle_id ? String(b.rolle_id) : "", aktiv: b.aktiv !== false, handy_scanner: !!b.handy_scanner, passwort: "", version: b.version });
+  const f = useFormular({ benutzername: b.benutzername || "", name: b.name || "", email: b.email || "", rolle_id: b.rolle_id ? String(b.rolle_id) : "", aktiv: b.aktiv !== false, handy_scanner: !!b.handy_scanner, passwort: "", wechsel: true, version: b.version });
   const speichern = () => f.absenden(async (w) => {
-    const body = { name: w.name, email: w.email, rolle_id: Number(w.rolle_id) || undefined, aktiv: w.aktiv, handy_scanner: w.handy_scanner, version: w.version, ...(w.passwort ? { passwort: w.passwort } : {}) };
+    const body = { name: w.name, email: w.email, rolle_id: Number(w.rolle_id) || undefined, aktiv: w.aktiv, handy_scanner: w.handy_scanner, version: w.version, ...(w.passwort ? { passwort: w.passwort, passwort_wechsel: w.wechsel } : {}) };
     if (neu) await api.post("/api/v1/verwaltung/benutzer", { ...body, benutzername: w.benutzername, passwort: w.passwort });
     else await api.put(`/api/v1/verwaltung/benutzer/${b.id}`, body);
-    onFertig({ level: "success", text: neu ? `${w.benutzername} angelegt. Beim ersten Login wählt ${w.benutzername} ein eigenes Passwort.` : `${b.benutzername} gespeichert.${w.passwort ? ` Alte Anmeldungen sind beendet; beim nächsten Login wählt ${b.benutzername} ein eigenes Passwort.` : ""}` });
+    onFertig({ level: "success", text: neu ? `${w.benutzername} angelegt. Beim ersten Login wählt ${w.benutzername} ein eigenes Passwort.` : `${b.benutzername} gespeichert.${w.passwort ? ` Alte Anmeldungen sind beendet; ${w.wechsel ? `beim nächsten Login wählt ${b.benutzername} ein eigenes Passwort.` : "das neue Passwort gilt dauerhaft."}` : ""}` });
   });
   return (
     <Modal titel={neu ? "Neuer Benutzer" : `Benutzer ${b.benutzername}`} onSchliessen={() => onFertig(null)} fuss={<>
@@ -80,8 +80,10 @@ function BenutzerFormular({ b, rollen, onFertig }) {
       <Feld label="Name" fehler={f.fehler.name}><Eingabe aria-label="Name" value={f.werte.name} onChange={f.setze("name")} /></Feld>
       <Feld label="E-Mail" fehler={f.fehler.email}><Eingabe aria-label="E-Mail" type="email" value={f.werte.email} onChange={f.setze("email")} /></Feld>
       <Feld label="Rolle" pflicht fehler={f.fehler.rolle_id}><Auswahl aria-label="Rolle" leer="Rolle wählen" value={f.werte.rolle_id} onChange={f.setze("rolle_id")} optionen={rollen.map((r) => ({ wert: String(r.id), titel: r.name }))} /></Feld>
-      <Feld label={neu ? "Passwort" : "Neues Passwort"} pflicht={neu} fehler={f.fehler.passwort} hinweis={neu ? "Startpasswort, mindestens 10 Zeichen – beim ersten Login wird es geändert" : "leer lassen = unverändert; sonst Startpasswort, beim nächsten Login wird es geändert"}>
+      <Feld label={neu ? "Passwort" : "Neues Passwort"} pflicht={neu} fehler={f.fehler.passwort} hinweis={neu ? "Startpasswort, mindestens 10 Zeichen – beim ersten Login wird es geändert" : "leer lassen = unverändert"}>
         <Eingabe aria-label={neu ? "Passwort" : "Neues Passwort"} type="password" autoComplete="new-password" value={f.werte.passwort} onChange={f.setze("passwort")} /></Feld>
+      {/* D-134: Admin kann ein dauerhaftes Passwort setzen (z. B. wenn jemand sein Passwort vergessen hat). */}
+      {!neu && f.werte.passwort && <Toggle label="Beim nächsten Login eigenes Passwort verlangen" checked={f.werte.wechsel} onChange={f.setze("wechsel")} />}
       {!neu && <Toggle label="Aktiv (darf sich anmelden)" checked={f.werte.aktiv} onChange={f.setze("aktiv")} />}
       {/* HANDY-07: Handy-Scanner pro Person freischalten; zum Buchen braucht die Rolle zusätzlich „Packen & Rückgabe: ändern“. */}
       <Toggle label="Handy-Scanner freigeschaltet (Handy als Scanner mit Kamera)" checked={f.werte.handy_scanner} onChange={f.setze("handy_scanner")} />

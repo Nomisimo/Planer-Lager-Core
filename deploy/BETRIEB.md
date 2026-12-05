@@ -108,6 +108,8 @@ Ein echter Testserver mit Beispieldaten unter `https://<TEST_DOMAIN>` (Repositor
 | | `neustart` / `aufraeumen` | Container neu starten (Daten bleiben) / alte Images löschen |
 | | `sicherung` | Sicherung im Container erstellen und prüfen |
 | | `sam-zugang` | Admin `sam` mit Einmal-Passwort (siehe unten); erneut = neues Passwort |
+| | `wp-zugang` | Neues Passwort für WordPress-`admin`, nur in `/opt/planer-lager/wp-zugang.txt` (abholen wie bei Sam) |
+| | `wp-zuruecksetzen` | WordPress samt Datenbank löschen und frisch installieren (Lager-Daten bleiben) |
 
 Alle Workflows, die den Server ändern, laufen nacheinander (Gruppe `oracle`). Der Zugriff läuft per SSH als `deploy@<TEST_DOMAIN>` mit `ORACLE_SSH_KEY`, der Host-Schlüssel wird gegen `ORACLE_KNOWN_HOSTS` geprüft (`StrictHostKeyChecking=yes`).
 
@@ -116,6 +118,14 @@ Alle Workflows, die den Server ändern, laufen nacheinander (Gruppe `oracle`). D
 2. Passwort abholen (die Datei wird dabei gelöscht):
    `ssh -i <dein Schlüssel> deploy@<TEST_DOMAIN> "cat /opt/planer-lager/sam-zugang.txt && rm /opt/planer-lager/sam-zugang.txt"`
 3. Unter `https://<TEST_DOMAIN>/` anmelden, eigenes Passwort vergeben, Zwei-Faktor einrichten.
+
+### WordPress für den Scrollplaner (`/wordpress/`)
+Auf dem Testserver läuft zusätzlich ein WordPress unter `https://<TEST_DOMAIN>/wordpress/` (Container `wordpress` + `wpdb` aus `test.override.yml`, Caddy über `Caddyfile.test`). Es dient den Tests des Repos `website-Planer` (Scrollplaner) und ist vom Lager-Server getrennt (eigene MariaDB, eigene Volumes `wp_daten`, `wp_db`). Suchmaschinen sind ausgesperrt (`blog_public = 0`).
+
+- Einrichtung macht `server.sh` bei jedem Bespielen (`wp_einrichten`): Installation beim ersten Mal (Benutzer `admin`, Passwort zufällig in `.env`), Permalinks, Sprache Deutsch, Testzugang-Plugin, `.htaccess`.
+- **Testzugang:** `Authorization: Bearer <LAGER_TEST_TOKEN>` meldet den Administrator `claude-test` an, für die REST-API (`/wordpress/wp-json/…`) und `wp-login.php` (Muss-Plugin `deploy/wordpress/pl-testzugang.php`). Ein angemeldeter Benutzer (Cookie, Anwendungspasswort) geht vor.
+- Uploads bis 128 MB (`deploy/wordpress/php.ini`).
+- `zuruecksetzen` beim Bespielen löscht nur die Lager-Daten, WordPress bleibt. Nur `wp-zuruecksetzen` löscht WordPress.
 
 ### Testmodus (`LAGER_MODUS=test`)
 Nur auf dem Testserver. Der Server startet nicht, wenn `LAGER_TEST_TOKEN` fehlt oder kürzer als 32 Zeichen ist. `Authorization: Bearer <LAGER_TEST_TOKEN>` ergibt eine Admin-Sitzung des System-Nutzers „claude-test“ (jede Nutzung im Sicherheitsprotokoll); ein Benutzer-Cookie geht immer vor. Zusätzliche Routen: `POST /api/v1/test/zuruecksetzen` (Beispieldaten neu), `POST /api/v1/test/benutzer` (Testbenutzer je Rolle, Passwörter nur in der Antwort). Sonst gilt alles wie im Echtbetrieb (2FA, Sperre nach Fehlversuchen, Header, Rate-Limits). Ohne Testmodus gibt der Token 401 und die Test-Routen 404.

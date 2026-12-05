@@ -1,0 +1,13 @@
+# Testserver: wie Caddyfile, zusätzlich WordPress unter /wordpress/ (für Scrollplaner/website-Planer-Tests).
+# HSTS setzt der Lager-Server selbst (PUBLIC_URL https).
+{$DOMAIN} {
+	encode gzip
+	header -Server
+	redir /wordpress /wordpress/ 308
+	handle /wordpress/* {
+		reverse_proxy wordpress:80
+	}
+	handle {
+		reverse_proxy server:8080
+	}
+}

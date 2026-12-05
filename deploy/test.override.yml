@@ -10,6 +10,11 @@ services:
   caddy:
     <<: *logs
     mem_limit: ${CADDY_SPEICHER:-64m}
+    # Test-Caddyfile mit WordPress unter /wordpress/
+    volumes:
+      - ./Caddyfile.test:/etc/caddy/Caddyfile:ro
+      - caddy_daten:/data
+      - caddy_config:/config
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
       interval: 30s
@@ -34,3 +39,53 @@ services:
   postgres:
     <<: *logs
     mem_limit: ${PG_SPEICHER:-256m}
+
+  # WordPress für die Scrollplaner-Tests (website-Planer) unter https://<TEST_DOMAIN>/wordpress/.
+  # Einrichtung (Installation, Testzugang, Permalinks) macht deploy/oracle/server.sh wp_einrichten.
+  wordpress:
+    <<: *logs
+    image: wordpress:6-apache
+    restart: unless-stopped
+    mem_limit: ${WP_SPEICHER:-256m}
+    working_dir: /var/www/html/wordpress
+    environment:
+      WORDPRESS_DB_HOST: wpdb
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORT:?WP_DB_PASSWORT fehlt in .env}
+      WORDPRESS_DB_NAME: wordpress
+      PL_TEST_TOKEN: ${LAGER_TEST_TOKEN}
+      PL_WP_URL: https://${DOMAIN}/wordpress
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', getenv('PL_WP_URL'));
+        define('WP_SITEURL', getenv('PL_WP_URL'));
+        define('WP_ENVIRONMENT_TYPE', 'staging');
+        define('DISALLOW_FILE_EDIT', true);
+    volumes:
+      - wp_daten:/var/www/html/wordpress
+      - ./wordpress/php.ini:/usr/local/etc/php/conf.d/planer.ini:ro
+    expose: ["80"]
+    depends_on:
+      wpdb: { condition: service_healthy }
+
+  wpdb:
+    <<: *logs
+    image: mariadb:11
+    restart: unless-stopped
+    mem_limit: ${WPDB_SPEICHER:-256m}
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${WP_DB_PASSWORT:?WP_DB_PASSWORT fehlt in .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - wp_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+volumes:
+  wp_daten:
+  wp_db:

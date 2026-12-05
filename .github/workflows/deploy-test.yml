@@ -62,7 +62,7 @@ jobs:
           echo "tag=$t" >> "$GITHUB_OUTPUT"; echo "Image-Tag: $t"
       - name: Dateien kopieren
         if: steps.v.outputs.ok == 'true'
-        run: scp -q deploy/docker-compose.yml deploy/Caddyfile deploy/test.override.yml deploy/oracle/server.sh lager:/opt/planer-lager/
+        run: scp -q -r deploy/docker-compose.yml deploy/Caddyfile deploy/Caddyfile.test deploy/test.override.yml deploy/oracle/server.sh deploy/wordpress lager:/opt/planer-lager/
       - name: Bespielen
         if: steps.v.outputs.ok == 'true'
         id: bespielen
@@ -91,6 +91,20 @@ jobs:
             sleep 5
           done
           echo "::error::/health meldet nicht die erwartete Version/den erwarteten Commit."; exit 1
+      - name: WordPress prüfen (/wordpress/, Testzugang)
+        if: steps.v.outputs.ok == 'true'
+        env:
+          LAGER_TEST_TOKEN: ${{ secrets.LAGER_TEST_TOKEN }}
+        run: |
+          for i in $(seq 1 24); do
+            name=$(curl -fsS --max-time 10 "https://$DOMAIN/wordpress/wp-json/" 2>/dev/null | jq -r '.name // ""' || true)
+            [ -n "$name" ] && break; sleep 5
+          done
+          [ -n "$name" ] || { echo "::error::WordPress antwortet nicht unter https://$DOMAIN/wordpress/wp-json/"; exit 1; }
+          ich=$(curl -fsS --max-time 10 -H "Authorization: Bearer $LAGER_TEST_TOKEN" "https://$DOMAIN/wordpress/wp-json/wp/v2/users/me?context=edit" | jq -r '.username // ""')
+          [ "$ich" = claude-test ] || { echo "::error::Testzugang (Bearer-Token) meldet nicht claude-test an."; exit 1; }
+          echo "WordPress „$name“ läuft, Testzugang ok."
+          echo "- WordPress: https://$DOMAIN/wordpress/ (Testzugang ok)" >> "$GITHUB_STEP_SUMMARY"
       - name: Bei Fehler – Container und Logs (gefiltert)
         if: failure()
         run: ssh lager bash /opt/planer-lager/server.sh fehler || true

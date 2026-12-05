@@ -90,6 +90,8 @@ Ein echter Testserver mit Beispieldaten unter `https://<TEST_DOMAIN>` (Repositor
 
 **Kosten: 0 €** im Rahmen von Oracle „Always Free“: eine Instanz `VM.Standard.A1.Flex` (ARM, 2 OCPU, 12 GB RAM, 50 GB Boot-Volume, Ubuntu 24.04), ein VCN, sonst nichts (kein Load Balancer, keine Oracle-Datenbank, kein Extra-Volume). Ersatz bei fehlender ARM-Kapazität: `VM.Standard.E2.1.Micro` (AMD, 1 GB), das Image gibt es für beide Architekturen.
 
+**Zuständigkeit:** Den Testserver verwaltet nur der Server-Agent (Workflows, Zurücksetzen, echte Konten, SSH). Alle anderen Agenten nutzen ihn nur über API und Browser, Regeln siehe CLAUDE.md „Testserver“. Wünsche laufen über den Nutzer an den Server-Agenten.
+
 **Leerlauf:** Oracle stoppt Always-Free-Instanzen, die über Tage kaum CPU, Netz und Speicher nutzen. Abhilfe: Konto auf „Pay As You Go“ umstellen (kostet im Free-Rahmen weiterhin nichts). Künstliche Last erzeugen wir bewusst nicht. Gestoppt? Actions › „Oracle Infrastruktur“ › `starten`.
 
 ### Workflows (Actions › Run workflow)

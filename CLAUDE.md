@@ -49,3 +49,12 @@ Beide Apps fühlen sich wie ein Produkt an: gleiches Konto, Login nur einmal (Ha
 - `npm run e2e` – Playwright-Electron gegen Testserver (`xvfb-run -a`)
 - `npm run spec:abdeckung` – vergleicht Test-IDs mit docs/spec/INDEX.md
 - `npm run dev:server` – Server lokal auf :8080 mit Testdaten (`npm run seed`)
+
+## Testserver (test.dastutlan.de)
+Nur Beispieldaten. Agenten **nutzen** ihn, **verwalten** ihn nicht – das macht ein eigener Server-Agent.
+- Zugriff: API `/api/v1/...`, Zustand `GET /health` (Version + Commit). Browser: `/materialplaner/`, `/productionplaner/`, `/station`, `/anzeige`.
+- Admin-Sitzung ohne Passwort: `Authorization: Bearer <LAGER_TEST_TOKEN>` = Systemnutzer „claude-test“. Über den Claude-Proxy hängt der Token schon dran, dann ohne Header anfragen. Prüfen: `GET /api/v1/ich`.
+- Rollen-Tests: `POST /api/v1/test/benutzer` (Testbenutzer je Rolle, Passwörter nur in der Antwort). Eigene Testdaten mit erkennbarem Präfix benennen und danach wieder löschen.
+- **Verboten** (nur Server-Agent): `POST /api/v1/test/zuruecksetzen`; Workflows „Wartung Testserver“, „Testserver bespielen“, „Oracle Infrastruktur“; SSH; echte Konten (admin, sam, Sam-2) ändern oder damit anmelden; Rollen/Einstellungen/Sicherheit in der Verwaltung ändern; Last erzeugen (Lasttests, Schleifen mit vielen Anfragen); Token oder Passwörter in Commits, Logs, PRs oder Chat.
+- Brauchst du etwas Verbotenes oder ist der Server kaputt/veraltet: dem Nutzer kurz sagen, was du brauchst; er gibt es an den Server-Agenten weiter.
+- Neuer Code kommt nur über Merge auf main auf den Server (CI → Image → Bespielen, automatisch). Details: `deploy/BETRIEB.md` „Testserver“.
